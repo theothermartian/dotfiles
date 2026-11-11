@@ -133,6 +133,8 @@ alias ld="eza --only-dirs -a --icons=always --long --header -bF "
 alias lf="eza --only-files -a --icons=always --long --header -bF"
 alias lsize="eza --long --header --sort=size"
 alias mi="micro"
+alias python="python3"
+alias pip="pip3"
 alias srch="fzf --preview 'bat --style=numbers --color=always {}'"
 
 # Set personal aliases, overriding those provided by Oh My Zsh libs,
@@ -149,10 +151,10 @@ alias srch="fzf --preview 'bat --style=numbers --color=always {}'"
 
 
 # The next line updates PATH for the Google Cloud SDK.
-if [ -f "$HOME/Downloads/google-cloud-sdk/path.zsh.inc" ]; then . "$HOME/Downloads/google-cloud-sdk/path.zsh.inc"; fi
+if [ -f "$HOMEBREW_PREFIX/share/google-cloud-sdk/path.zsh.inc" ]; then . "$HOMEBREW_PREFIX/share/google-cloud-sdk/path.zsh.inc"; fi
 
 # The next line enables shell command completion for gcloud.
-if [ -f "$HOME/Downloads/google-cloud-sdk/completion.zsh.inc" ]; then . "$HOME/Downloads/google-cloud-sdk/completion.zsh.inc"; fi
+if [ -f "$HOMEBREW_PREFIX/share/google-cloud-sdk/completion.zsh.inc" ]; then . "$HOMEBREW_PREFIX/share/google-cloud-sdk/completion.zsh.inc"; fi
 
 # exits yazi at the location pointed by it
 function y() {
@@ -169,3 +171,6 @@ fastfetch
 
 # Added by Antigravity
 export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
+export PATH="$PATH:$HOME/go/bin"
+
+export STATUSLINE_CHECK_UPDATES=false

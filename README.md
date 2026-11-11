@@ -10,11 +10,10 @@ My Mac development environment, version-controlled for reproducibility.
 | `github/` | `.gitconfig` — git user config |
 | `ghostty/` | Ghostty terminal — theme, keybindings, splits |
 | `ohmyposh/` | Oh My Posh prompt — Catppuccin theme |
-| `micro/` | Micro editor — 8 Catppuccin colorschemes |
-| `nvim/` | Neovim — LazyVim setup |
+| `micro/` | Micro editor — settings + 8 Catppuccin colorschemes |
 | `yazi/` | Yazi file manager — config + theme |
 | `zed/` | Zed editor — settings |
-| `vscode/` | VS Code — settings, keybindings |
+| `tmux/` | `.tmux.conf` — Catppuccin theme via TPM |
 | `Brewfile` | All Homebrew formulae and casks |
 
 ## Setting up a new machine
@@ -27,5 +26,5 @@ Requires [GNU stow](https://www.gnu.org/software/stow/):
 
 ```bash
 cd ~/dotfiles
-stow --target="$HOME" zsh github ghostty ohmyposh micro nvim yazi zed vscode
+stow --target="$HOME" zsh github ghostty ohmyposh micro yazi zed tmux
 ```

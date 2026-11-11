@@ -11,10 +11,12 @@ brew "ripgrep"
 brew "bat"
 brew "eza"
 brew "yazi"
+brew "poppler"     # yazi PDF previews
+brew "resvg"       # yazi SVG previews
 
 # Editors
-brew "neovim"
 brew "micro"
+brew "fresh-editor"
 
 # Dev & CLI tools
 brew "git"
@@ -27,6 +29,10 @@ brew "uv"
 brew "tmux"
 brew "btop"
 brew "tldr"
+brew "go"
+brew "zig"
+brew "gemini-cli"
+brew "witr"
 
 # Media & utilities
 brew "ffmpeg"
@@ -46,3 +52,5 @@ cask "ghostty"
 cask "docker-desktop"
 cask "warp"
 cask "iterm2"
+cask "fresh"
+cask "gcloud-cli"

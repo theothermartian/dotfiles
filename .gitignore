@@ -5,9 +5,6 @@ zed/.config/zed/prompts/
 zed/.config/zed/*.log
 zed/.config/zed/node_runtime/
 
-# Neovim runtime
-nvim/.config/nvim/.repro/
-
 # Micro runtime
 micro/.config/micro/bindings.json
 micro/.config/micro/buffers/

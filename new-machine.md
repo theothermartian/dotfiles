@@ -83,7 +83,7 @@ ls ~/dotfiles
 brew bundle --file=~/dotfiles/Brewfile
 ```
 
-This installs the CLI tools, fonts, terminal apps, editors, and most of the package-managed base.
+This installs the CLI tools, fonts, terminal apps, editors, Google Cloud CLI, and most of the package-managed base.
 
 > If `docker-desktop` fails with an error about `/usr/local/cli-plugins`, fix the directory and retry just that cask:
 > ```bash
@@ -95,7 +95,7 @@ This installs the CLI tools, fonts, terminal apps, editors, and most of the pack
 Verify a few key tools:
 
 ```bash
-nvim --version | head -1
+tmux -V
 fzf --version
 eza --version
 ghostty --version
@@ -151,35 +151,34 @@ First dry-run to detect conflicts:
 
 ```bash
 cd ~/dotfiles
-stow -nv --target="$HOME" zsh github ghostty ohmyposh micro nvim yazi zed vscode
+stow -nv --target="$HOME" zsh github ghostty ohmyposh micro yazi zed tmux
 ```
 
 If any targets already exist, remove or back them up before continuing. Common examples:
 
 ```bash
-rm -f ~/.zprofile ~/.zshrc ~/.gitconfig
-rm -rf ~/.config/ghostty ~/.config/ohmyposh ~/.config/micro ~/.config/nvim ~/.config/yazi ~/.config/zed
-rm -rf "$HOME/Library/Application Support/Code"
+rm -f ~/.zprofile ~/.zshrc ~/.gitconfig ~/.tmux.conf
+rm -rf ~/.config/ghostty ~/.config/ohmyposh ~/.config/micro ~/.config/yazi ~/.config/zed
 ```
 
 Then apply the packages:
 
 ```bash
 cd ~/dotfiles
-stow --target="$HOME" zsh github ghostty ohmyposh micro nvim yazi zed vscode
+stow --target="$HOME" zsh github ghostty ohmyposh micro yazi zed tmux
 ```
 
 Verify key symlinks:
 
 ```bash
-ls -la ~/.zshrc ~/.zprofile ~/.gitconfig ~/.config/ghostty ~/.config/nvim ~/.config/yazi
+ls -la ~/.zshrc ~/.zprofile ~/.gitconfig ~/.tmux.conf ~/.config/ghostty ~/.config/yazi
 ```
 
 ---
 
 ## Step 8 - Sync Yazi plugins
 
-The Yazi config expects external plugins declared in `package.toml`:
+The Yazi plugins (`full-border`, `smart-enter`) are committed under `yazi/plugins/`. Re-sync them against `package.toml` so they match your Yazi version:
 
 ```bash
 ya pkg install
@@ -191,7 +190,7 @@ Verify:
 find ~/.local/state/yazi/packages -maxdepth 2 -type d | head
 ```
 
-> Note: `ya pkg install` may rewrite `package.toml`. If the repo carries custom previewer entries there, verify they still exist after the install.
+> Previewer/fetcher rules belong in `yazi.toml` under `[plugin]`, not in `package.toml`.
 
 ---
 
@@ -210,49 +209,25 @@ If the prompt shows garbled characters, make sure the terminal font is set to Je
 
 ---
 
-## Step 10 - First Neovim launch
+## Step 10 - tmux plugins (TPM)
 
 ```bash
-nvim
+git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+~/.tmux/plugins/tpm/bin/install_plugins
 ```
 
-LazyVim will automatically download and install all plugins on first launch. Wait for it to complete, then exit and reopen `nvim` to confirm everything loaded cleanly.
+This installs the Catppuccin tmux theme declared in `~/.tmux.conf`.
 
-> If automating headlessly, use:
-> ```bash
-> nvim --headless "+Lazy! restore" +qa
-> ```
-> Then still launch `nvim` once interactively. Some Mason installs can still be finishing during the first headless bootstrap.
-
----
-
-## Step 11 - VS Code extensions
-
-If the `code` CLI is not in `PATH`, open VS Code once and run:
-
-- `Shell Command: Install 'code' command in PATH`
-
-Then install these extensions:
-
-- `catppuccin.catppuccin-vsc`
-- `PKief.material-icon-theme`
-- `GitHub.copilot`
-- `ms-python.python`
-- `ms-python.vscode-pylance`
-
-CLI form:
+Verify:
 
 ```bash
-code --install-extension catppuccin.catppuccin-vsc
-code --install-extension PKief.material-icon-theme
-code --install-extension GitHub.copilot
-code --install-extension ms-python.python
-code --install-extension ms-python.vscode-pylance
+ls ~/.tmux/plugins
+# Expected: tmux  tpm
 ```
 
 ---
 
-## Step 12 - npm globals
+## Step 11 - npm globals
 
 ```bash
 npm install -g @anthropic-ai/claude-code
@@ -261,15 +236,19 @@ npm install -g notebooklm-mcp
 
 ---
 
-## Step 13 - Python tools
+## Step 12 - Python tools
+
+Homebrew Python is externally managed (PEP 668), so `pip install` into it fails. Use `uv`:
 
 ```bash
-pip3 install fastmcp mcp notebooklm-cli yt-dlp rich
+uv tool install notebooklm-mcp-cli
 ```
+
+For project dependencies, use `uv init` / `uv add` inside each project.
 
 ---
 
-## Step 14 - Manual steps
+## Step 13 - Manual steps
 
 These require logins or account-specific setup:
 
@@ -284,9 +263,8 @@ These require logins or account-specific setup:
    gh auth login
    ```
 
-3. **Google Cloud SDK** if needed
+3. **Google Cloud CLI** (installed by the Brewfile as `gcloud-cli`; `.zshrc` loads its PATH and completions)
    ```bash
-   brew install --cask google-cloud-sdk
    gcloud auth login
    gcloud config set project YOUR_PROJECT_ID
    ```
@@ -314,10 +292,10 @@ echo $SHELL
 echo $ZSH
 
 # Tools
-which nvim fzf eza bat fd rg yazi micro oh-my-posh zoxide fastfetch
+which fzf eza bat fd rg yazi micro tmux oh-my-posh zoxide fastfetch gcloud
 
 # Symlinks
-ls -la ~/.zshrc ~/.zprofile ~/.gitconfig ~/.config/ghostty ~/.config/nvim ~/.config/yazi ~/.config/ohmyposh
+ls -la ~/.zshrc ~/.zprofile ~/.gitconfig ~/.tmux.conf ~/.config/ghostty ~/.config/yazi ~/.config/ohmyposh
 
 # Oh My Posh
 oh-my-posh --version
@@ -330,9 +308,6 @@ find ~/.local/state/yazi/packages -maxdepth 2 -type d | head
 
 # Docker
 test -d /Applications/Docker.app && echo "Docker OK"
-
-# Neovim
-nvim --headless -c "checkhealth" -c "qa" 2>&1 | tail -20
 ```
 
 ---
@@ -344,8 +319,7 @@ nvim --headless -c "checkhealth" -c "qa" 2>&1 | tail -20
 | `stow: existing target` | Remove or back up the conflicting target, then re-run `stow` |
 | Prompt shows `?` boxes | Set terminal font to JetBrains Mono Nerd Font |
 | `brew bundle` fails on `docker-desktop` | Create `/usr/local/cli-plugins`, fix ownership, then retry the cask |
-| LazyVim plugins don't load | Delete `~/.local/share/nvim` and relaunch `nvim` |
-| Mason/treesitter installs race in headless bootstrap | Run the headless bootstrap once, then open `nvim` interactively and let installs finish |
+| tmux theme missing | Run `~/.tmux/plugins/tpm/bin/install_plugins` |
 | `zsh-autocomplete` slows shell | Remove it from `plugins=(...)` in `.zshrc` |
 | Oh My Posh theme not found | Verify `~/.config/ohmyposh/cat.json` symlink exists |
 | Yazi plugins missing | Re-run `ya pkg install` after the dotfiles are stowed |

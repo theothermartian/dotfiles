@@ -5,13 +5,11 @@ font-family = JetBrains Mono
 font-size = 16
 theme = Catppuccin Mocha
 shell-integration = zsh
-macos-titlebar-style = tabs
 shell-integration-features =sudo,no-title
 cursor-style = bar
 window-decoration = auto
 adjust-cell-height = 20%
 background-opacity = 0.95
-copy-on-select=true
 mouse-hide-while-typing = true
 mouse-scroll-multiplier = 2
 

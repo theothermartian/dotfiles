@@ -61,6 +61,15 @@
           "powerline_symbol": "\ue0b4",
           "template": " {{ .HEAD }}",
           "type": "git"
+        },
+        {
+          "background": "#b8ff75",
+          "foreground": "p:text",
+          "style": "powerline",
+          "powerline_symbol": "\ue0b4",
+          "display_mode": "context",
+          "template": " \ue235 {{ .Venv }} ",
+          "type": "python"
         }
       ],
       "type": "prompt"
