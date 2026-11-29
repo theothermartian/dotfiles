@@ -32,6 +32,7 @@ brew "tlrc"
 brew "go"
 brew "zig"
 brew "witr"
+brew "mole"
 
 # Media & utilities
 brew "ffmpeg"
