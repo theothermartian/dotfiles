@@ -15,6 +15,7 @@ My Mac development environment, version-controlled for reproducibility.
 | `zed/` | Zed editor — settings |
 | `tmux/` | `.tmux.conf` — Catppuccin theme via TPM |
 | `Brewfile` | All Homebrew formulae and casks |
+| `macos.sh` | macOS preferences (Dock auto-hide, instant) |
 
 ## Setting up a new machine
 
@@ -25,6 +26,7 @@ See **[new-machine.md](./new-machine.md)** for the complete step-by-step guide (
 Requires [GNU stow](https://www.gnu.org/software/stow/):
 
 ```bash
-cd ~/dotfiles
-stow --target="$HOME" zsh github ghostty ohmyposh micro yazi zed tmux
+stow --dir="$HOME/projects/dotfiles" --target="$HOME" zsh github ghostty ohmyposh micro yazi zed tmux
 ```
+
+The repo lives at `~/projects/dotfiles`, so `--dir` is required (stow's default target would be `~/projects`).

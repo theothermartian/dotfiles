@@ -28,10 +28,9 @@ brew "node"
 brew "uv"
 brew "tmux"
 brew "btop"
-brew "tldr"
+brew "tlrc"
 brew "go"
 brew "zig"
-brew "gemini-cli"
 brew "witr"
 
 # Media & utilities
@@ -50,7 +49,5 @@ cask "ghostty"
 
 # Apps
 cask "docker-desktop"
-cask "warp"
 cask "iterm2"
 cask "fresh"
-cask "gcloud-cli"

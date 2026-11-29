@@ -2,14 +2,19 @@
 
 > **For LLMs:** This file is a complete, ordered instruction set to reproduce this Mac setup on a fresh machine. Execute every step in sequence. Each section includes verification commands. If a step fails, diagnose before continuing; do not skip.
 >
+> Conventions:
+> - All GitHub repos live in `~/projects`. This repo is cloned to `~/projects/dotfiles`.
+> - Stow must always be run with `--dir="$HOME/projects/dotfiles" --target="$HOME"` (its default target would be `~/projects`).
+> - Steps marked **sudo** need the user's password; you cannot supply it. Tell the user to run the command in their own terminal.
+>
 > Before changing anything:
 > - Inspect the current machine state first. Check whether Homebrew, Ghostty, `gh`, and the target config files already exist.
-> - Do not append Homebrew init lines to `~/.zprofile` if this repo will later stow its own `.zprofile`.
-> - Audit the repo for old machine-specific absolute paths before applying it:
+> - Do not append Homebrew init lines to `~/.zprofile`; the repo tracks `zsh/.zprofile`, and a pre-existing file causes a stow conflict.
+> - Audit the repo for machine-specific absolute paths before applying it:
 >   ```bash
->   rg '/Users/|thereisnocake|Downloads/google-cloud-sdk' ~/dotfiles
+>   rg '/Users/' ~/projects/dotfiles --glob '!.git' --glob '!new-machine.md'
 >   ```
->   Replace old home-directory paths with `$HOME` where appropriate before stowing.
+>   Replace old home-directory paths with `$HOME`. Note: Docker Desktop appends a PATH line to `~/.zprofile` (a symlink into this repo) on first install; keep it using `$HOME`.
 > - Prefer idempotent, non-interactive commands. Avoid installer scripts that rewrite shell startup files when a plain `git clone` will do.
 
 ---
@@ -25,13 +30,11 @@
 
 ## Step 1 - Xcode Command Line Tools
 
-Required by Homebrew and git.
-
 ```bash
 xcode-select --install
 ```
 
-Wait for the GUI installer to complete, then verify:
+Verify:
 
 ```bash
 xcode-select -p
@@ -44,15 +47,10 @@ xcode-select -p
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
-
-After install, load Homebrew into the current shell:
-
-```bash
 eval "$(/opt/homebrew/bin/brew shellenv)"
 ```
 
-> Do **not** append this to `~/.zprofile` here. The repo already tracks `zsh/.zprofile`, and writing to `~/.zprofile` now creates an avoidable stow conflict later.
+Do **not** append the shellenv line to `~/.zprofile`.
 
 Verify:
 
@@ -65,40 +63,46 @@ brew --version
 ## Step 3 - Clone dotfiles repo
 
 ```bash
-git clone https://github.com/theothermartian/dotfiles ~/dotfiles
-cd ~/dotfiles
-```
-
-Verify:
-
-```bash
-ls ~/dotfiles
+mkdir -p ~/projects
+git clone https://github.com/theothermartian/dotfiles ~/projects/dotfiles
+cd ~/projects/dotfiles
 ```
 
 ---
 
 ## Step 4 - Install packages from Brewfile
 
+If Ghostty.app is already installed manually, adopt it first (**sudo**, user runs it):
+
 ```bash
-brew bundle --file=~/dotfiles/Brewfile
+brew install --cask --adopt ghostty
 ```
 
-This installs the CLI tools, fonts, terminal apps, editors, Google Cloud CLI, and most of the package-managed base.
-
-> If `docker-desktop` fails with an error about `/usr/local/cli-plugins`, fix the directory and retry just that cask:
-> ```bash
-> sudo mkdir -p /usr/local/cli-plugins
-> sudo chown "$USER":admin /usr/local/cli-plugins
-> brew install --cask docker-desktop
-> ```
-
-Verify a few key tools:
+Then:
 
 ```bash
-tmux -V
-fzf --version
-eza --version
-ghostty --version
+brew bundle --file=~/projects/dotfiles/Brewfile
+```
+
+If `ghostty` fails because the app already exists and you can't sudo, skip it:
+
+```bash
+HOMEBREW_BUNDLE_CASK_SKIP="ghostty" brew bundle --file=~/projects/dotfiles/Brewfile
+```
+
+`docker-desktop` needs sudo. If it fails, the user runs this in their own terminal:
+
+```bash
+sudo mkdir -p /usr/local/cli-plugins && sudo chown "$USER":admin /usr/local/cli-plugins
+brew install --cask docker-desktop
+```
+
+Open Docker once from `/Applications` to finish first-run setup.
+
+Verify:
+
+```bash
+tmux -V; fzf --version; eza --version; tldr --version
 ```
 
 ---
@@ -109,66 +113,41 @@ ghostty --version
 git clone https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh
 ```
 
-This installs to `~/.oh-my-zsh` without running the interactive installer or rewriting shell startup files.
-
-Verify:
-
-```bash
-ls ~/.oh-my-zsh
-```
-
 ---
 
 ## Step 6 - Install zsh plugins
 
-The `.zshrc` uses three plugins that are not bundled with Oh My Zsh:
-
 ```bash
 ZSH_CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
 mkdir -p "$ZSH_CUSTOM/plugins"
-
-git clone https://github.com/zsh-users/zsh-syntax-highlighting \
-  "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
-
-git clone https://github.com/zsh-users/zsh-autosuggestions \
-  "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
-
-git clone https://github.com/marlonrichert/zsh-autocomplete \
-  "$ZSH_CUSTOM/plugins/zsh-autocomplete"
-```
-
-Verify:
-
-```bash
-ls "$ZSH_CUSTOM/plugins/"
+git clone https://github.com/zsh-users/zsh-syntax-highlighting "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
+git clone https://github.com/zsh-users/zsh-autosuggestions "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
+git clone https://github.com/marlonrichert/zsh-autocomplete "$ZSH_CUSTOM/plugins/zsh-autocomplete"
 ```
 
 ---
 
 ## Step 7 - Apply dotfiles with GNU stow
 
-First dry-run to detect conflicts:
+Back up and remove any existing targets (a pre-existing `~/.zprofile` is the usual conflict):
 
 ```bash
-cd ~/dotfiles
-stow -nv --target="$HOME" zsh github ghostty ohmyposh micro yazi zed tmux
+[ -f ~/.zprofile ] && mv ~/.zprofile ~/.zprofile.bak
 ```
 
-If any targets already exist, remove or back them up before continuing. Common examples:
+Dry run first:
 
 ```bash
-rm -f ~/.zprofile ~/.zshrc ~/.gitconfig ~/.tmux.conf
-rm -rf ~/.config/ghostty ~/.config/ohmyposh ~/.config/micro ~/.config/yazi ~/.config/zed
+stow -nv --dir="$HOME/projects/dotfiles" --target="$HOME" zsh github ghostty ohmyposh micro yazi zed tmux
 ```
 
-Then apply the packages:
+If clean, apply:
 
 ```bash
-cd ~/dotfiles
-stow --target="$HOME" zsh github ghostty ohmyposh micro yazi zed tmux
+stow --dir="$HOME/projects/dotfiles" --target="$HOME" zsh github ghostty ohmyposh micro yazi zed tmux
 ```
 
-Verify key symlinks:
+Verify:
 
 ```bash
 ls -la ~/.zshrc ~/.zprofile ~/.gitconfig ~/.tmux.conf ~/.config/ghostty ~/.config/yazi
@@ -178,16 +157,10 @@ ls -la ~/.zshrc ~/.zprofile ~/.gitconfig ~/.tmux.conf ~/.config/ghostty ~/.confi
 
 ## Step 8 - Sync Yazi plugins
 
-The Yazi plugins (`full-border`, `smart-enter`) are committed under `yazi/plugins/`. Re-sync them against `package.toml` so they match your Yazi version:
+Plugins (`full-border`, `smart-enter`) are committed under `yazi/.config/yazi/plugins/`. Re-sync against `package.toml`:
 
 ```bash
 ya pkg install
-```
-
-Verify:
-
-```bash
-find ~/.local/state/yazi/packages -maxdepth 2 -type d | head
 ```
 
 > Previewer/fetcher rules belong in `yazi.toml` under `[plugin]`, not in `package.toml`.
@@ -200,12 +173,7 @@ find ~/.local/state/yazi/packages -maxdepth 2 -type d | head
 exec zsh -l
 ```
 
-Or open a new terminal window. You should see:
-- `fastfetch` system info on launch
-- Oh My Posh prompt
-- Aliases available: `ll`, `ld`, `lf`, `mi`, `srch`
-
-If the prompt shows garbled characters, make sure the terminal font is set to JetBrains Mono Nerd Font. Ghostty is already configured for this repo.
+Expect `fastfetch` on launch, the Oh My Posh prompt, and aliases `ll`, `ld`, `lf`, `mi`, `srch`. Garbled glyphs mean the terminal font isn't JetBrains Mono (Ghostty is preconfigured).
 
 ---
 
@@ -216,21 +184,14 @@ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 ~/.tmux/plugins/tpm/bin/install_plugins
 ```
 
-This installs the Catppuccin tmux theme declared in `~/.tmux.conf`.
-
-Verify:
-
-```bash
-ls ~/.tmux/plugins
-# Expected: tmux  tpm
-```
+Expected in `~/.tmux/plugins`: `tmux  tpm`.
 
 ---
 
 ## Step 11 - npm globals
 
 ```bash
-npm install -g @anthropic-ai/claude-code
+npm install -g @anthropic-ai/claude-code   # skip if Claude Code is already installed
 npm install -g notebooklm-mcp
 ```
 
@@ -238,44 +199,35 @@ npm install -g notebooklm-mcp
 
 ## Step 12 - Python tools
 
-Homebrew Python is externally managed (PEP 668), so `pip install` into it fails. Use `uv`:
+Homebrew Python is externally managed (PEP 668); use `uv`:
 
 ```bash
 uv tool install notebooklm-mcp-cli
+uv tool update-shell   # puts ~/.local/bin on PATH
 ```
-
-For project dependencies, use `uv init` / `uv add` inside each project.
 
 ---
 
-## Step 13 - Manual steps
+## Step 13 - macOS settings
 
-These require logins or account-specific setup:
+```bash
+bash ~/projects/dotfiles/macos.sh
+```
 
-1. **SSH keys**
+Sets the Dock to auto-hide with no delay and no animation.
+
+---
+
+## Step 14 - Manual steps (need the user)
+
+1. **SSH key**
    ```bash
    ssh-keygen -t ed25519 -C "sayak1111@gmail.com"
    ```
    Add `~/.ssh/id_ed25519.pub` to GitHub.
-
-2. **GitHub CLI auth**
-   ```bash
-   gh auth login
-   ```
-
-3. **Google Cloud CLI** (installed by the Brewfile as `gcloud-cli`; `.zshrc` loads its PATH and completions)
-   ```bash
-   gcloud auth login
-   gcloud config set project YOUR_PROJECT_ID
-   ```
-
-4. **Docker Desktop first launch**
-   Open Docker from `/Applications` once and let it finish first-run setup.
-
-5. **Ghostty as primary terminal**
-   Open Ghostty manually and use it as the main terminal. macOS does not provide a single system-wide "default terminal" setting like it does for browsers.
-
-6. **Rust/Cargo** if needed
+2. **GitHub CLI auth**: `gh auth login`
+3. **Ghostty as primary terminal**: open it manually and use it as the main terminal.
+4. **Rust/Cargo** if needed:
    ```bash
    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
    ```
@@ -284,30 +236,15 @@ These require logins or account-specific setup:
 
 ## Verification Checklist
 
-Run these after completing all steps:
-
 ```bash
-# Shell
-echo $SHELL
-echo $ZSH
-
-# Tools
-which fzf eza bat fd rg yazi micro tmux oh-my-posh zoxide fastfetch gcloud
-
-# Symlinks
+echo $SHELL; echo $ZSH
+which fzf eza bat fd rg yazi micro tmux oh-my-posh zoxide fastfetch tldr docker
 ls -la ~/.zshrc ~/.zprofile ~/.gitconfig ~/.tmux.conf ~/.config/ghostty ~/.config/yazi ~/.config/ohmyposh
-
-# Oh My Posh
 oh-my-posh --version
-
-# Aliases
 type ll ld lf srch mi
-
-# Yazi packages
-find ~/.local/state/yazi/packages -maxdepth 2 -type d | head
-
-# Docker
+ls ~/.config/yazi/plugins
 test -d /Applications/Docker.app && echo "Docker OK"
+defaults read com.apple.dock autohide-delay   # expect 0
 ```
 
 ---
@@ -316,10 +253,11 @@ test -d /Applications/Docker.app && echo "Docker OK"
 
 | Problem | Fix |
 |---------|-----|
-| `stow: existing target` | Remove or back up the conflicting target, then re-run `stow` |
+| `stow: existing target` | Move the conflicting file aside (e.g. `~/.zprofile`), re-run `stow` |
+| stow links into `~/projects` | Missing `--dir`/`--target`; always pass both |
 | Prompt shows `?` boxes | Set terminal font to JetBrains Mono Nerd Font |
-| `brew bundle` fails on `docker-desktop` | Create `/usr/local/cli-plugins`, fix ownership, then retry the cask |
+| `brew bundle` fails on `docker-desktop` or `ghostty` | Needs sudo; see Step 4 |
 | tmux theme missing | Run `~/.tmux/plugins/tpm/bin/install_plugins` |
 | `zsh-autocomplete` slows shell | Remove it from `plugins=(...)` in `.zshrc` |
 | Oh My Posh theme not found | Verify `~/.config/ohmyposh/cat.json` symlink exists |
-| Yazi plugins missing | Re-run `ya pkg install` after the dotfiles are stowed |
+| Yazi plugins missing | Re-run `ya pkg install` |
