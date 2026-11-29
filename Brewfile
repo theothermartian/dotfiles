@@ -51,4 +51,3 @@ cask "ghostty"
 # Apps
 cask "docker-desktop"
 cask "iterm2"
-cask "fresh"

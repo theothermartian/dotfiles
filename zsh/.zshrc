@@ -174,3 +174,6 @@ export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 export PATH="$PATH:$HOME/go/bin"
 
 export STATUSLINE_CHECK_UPDATES=false
+
+# uv tools and uv-managed Python (python/python3 shims)
+export PATH="$HOME/.local/bin:$PATH"
